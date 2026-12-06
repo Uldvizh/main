@@ -434,7 +434,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
             aria-controls="event-sort-menu"
             onClick={() => setSortMenuOpen(open => !open)}
           >
-            <span>Сортировка</span>
+            <span>Фильтры</span>
             {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="m7 10 5 5 5-5" />
