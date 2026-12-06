@@ -165,23 +165,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
       />
       <div className="card-overlay" />
       <div className="card-badges-container">
-        {card.source && (
-          card.sourceUrl ? (
-            <a
-              className="card-badge card-source-badge"
-              href={card.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Источник: ${card.source} (откроется в новой вкладке)`}
-              onClick={event => event.stopPropagation()}
-              onKeyDown={event => event.stopPropagation()}
-            >
-              {card.source}
-            </a>
-          ) : (
-            <span className="card-badge card-source-badge">{card.source}</span>
-          )
-        )}
+        
         <div className="badges-leftside">
           {typeCard && (
             <div className="card-badge card-badge-type">
