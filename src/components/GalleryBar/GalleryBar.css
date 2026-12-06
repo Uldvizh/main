@@ -321,6 +321,33 @@
   scrollbar-color: rgba(174, 116, 255, 0.75) rgba(255, 255, 255, 0.06);
 }
 
+.age-filter-group {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-top: 0.25rem;
+}
+
+.age-filter-heading {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.age-filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.age-category-chip {
+  min-width: 3.5rem;
+  justify-content: center;
+}
+
 .category-filter-list::-webkit-scrollbar {
   width: 8px;
 }

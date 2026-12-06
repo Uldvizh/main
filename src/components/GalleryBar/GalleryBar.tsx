@@ -200,6 +200,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
 
 const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
+  const [selectedAges, setSelectedAges] = useState<number[]>([]);
   const [events, setEvents] = useState<DisplayCard[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<DisplayCard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -296,6 +297,14 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     );
   };
 
+  const handleAgeClick = (age: number) => {
+    setSelectedAges(prev =>
+      prev.includes(age)
+        ? prev.filter(selectedAge => selectedAge !== age)
+        : [...prev, age]
+    );
+  };
+
   const categoryOptions = useMemo(() => {
     const categories = new Map<string, string>();
     events.forEach(({ typeKey, typeName }) => {
@@ -307,12 +316,18 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     }));
   }, [events]);
 
+  const ageOptions = useMemo(
+    () => [...new Set(events.map(({ minAge }) => minAge))].sort((a, b) => a - b),
+    [events],
+  );
+
   const filteredCards = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase('ru-RU');
     const minimumPrice = priceFrom === '' ? null : Number(priceFrom);
     const maximumPrice = priceTo === '' ? null : Number(priceTo);
     const matchingEvents = events.filter(card => {
       const matchesCategory = selectedTypes.length === 0 || selectedTypes.includes(card.typeKey);
+      const matchesAge = selectedAges.length === 0 || selectedAges.includes(card.minAge);
       const searchableText = [card.name, card.typeName, card.date, card.address]
         .join(' ')
         .toLocaleLowerCase('ru-RU');
@@ -323,6 +338,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       const matchesDate = !selectedDate
         || (Number.isFinite(card.startDate) && getDateInputValue(card.startDate) === selectedDate);
       return matchesCategory
+        && matchesAge
         && (!query || searchableText.includes(query))
         && matchesPrice
         && matchesDate;
@@ -340,7 +356,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       if (aValue === bValue) return 0;
       return (aValue < bValue ? -1 : 1) * direction;
     });
-  }, [events, searchQuery, selectedTypes, sortOption, priceFrom, priceTo, selectedDate]);
+  }, [events, searchQuery, selectedTypes, selectedAges, sortOption, priceFrom, priceTo, selectedDate]);
 
   const cardColumns = useMemo(() => {
     const columns: DisplayCard[][] = Array.from({ length: columnCount }, () => []);
@@ -353,11 +369,12 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const pauseAutoScroll = () => setAutoScrollPaused(true);
   const clearFilters = () => {
     setSelectedTypes([]);
+    setSelectedAges([]);
     setPriceFrom('');
     setPriceTo('');
     setSelectedDate('');
   };
-  const hasActiveFilters = selectedTypes.length > 0 || priceFrom !== '' || priceTo !== '' || selectedDate !== '';
+  const hasActiveFilters = selectedTypes.length > 0 || selectedAges.length > 0 || priceFrom !== '' || priceTo !== '' || selectedDate !== '';
   const retryLoadEvents = () => {
     setError(null);
     setIsLoading(true);
@@ -417,7 +434,9 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
             </svg>
           </span>
           <span>Фильтры</span>
-          {selectedTypes.length > 0 && <span className="filter-count">{selectedTypes.length}</span>}
+          {selectedTypes.length + selectedAges.length > 0 && (
+            <span className="filter-count">{selectedTypes.length + selectedAges.length}</span>
+          )}
         </button>
 
         <div
@@ -549,6 +568,29 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
               </button>
             );
           })}
+          {ageOptions.length > 0 && (
+            <div className="age-filter-group" role="group" aria-labelledby="age-filter-heading">
+              <span className="age-filter-heading" id="age-filter-heading">Возраст</span>
+              <div className="age-filter-options">
+                {ageOptions.map(age => {
+                  const isActive = selectedAges.includes(age);
+                  return (
+                    <button
+                      key={age}
+                      className={`category-chip age-category-chip ${isActive ? 'active' : ''}`}
+                      onClick={() => handleAgeClick(age)}
+                      type="button"
+                      aria-pressed={isActive}
+                      tabIndex={filtersOpen ? 0 : -1}
+                    >
+                      {isActive && <span className="chip-glow" />}
+                      <span className="chip-text">{age}+</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
