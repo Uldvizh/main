@@ -139,7 +139,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
 
   return (
     <div
-      className="card"
+      className={`card ${imageLoading ? 'image-loading' : ''}`}
       style={{ aspectRatio: card.aspectRatio }}
       role="button"
       tabIndex={0}
