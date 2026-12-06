@@ -40,6 +40,7 @@ interface DisplayCard {
 
 type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
 
+const CARD_PAGE_SIZE = 10;
 const cardAspectRatios = ['0.9 / 1', '1.08 / 1', '0.94 / 1', '1.12 / 1', '1 / 1'];
 
 const knownTypeLabels: Record<string, string> = {
@@ -221,8 +222,13 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [selectedDate, setSelectedDate] = useState('');
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [columnCount, setColumnCount] = useState(getColumnCount);
+  const [pagination, setPagination] = useState({ searchQuery, visibleCardCount: CARD_PAGE_SIZE });
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const sortMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  if (pagination.searchQuery !== searchQuery) {
+    setPagination({ searchQuery, visibleCardCount: CARD_PAGE_SIZE });
+  }
   const openEventDetails = useCallback((card: DisplayCard) => {
     const previousHistoryState = window.history.state;
     const modalHistoryState = typeof previousHistoryState === 'object' && previousHistoryState !== null
@@ -281,7 +287,12 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
   }, [sortMenuOpen]);
 
+  const resetVisibleCards = () => {
+    setPagination(current => ({ ...current, visibleCardCount: CARD_PAGE_SIZE }));
+  };
+
   const handleTypeClick = (typeId: string) => {
+    resetVisibleCards();
     setSelectedTypes(prev =>
       prev.includes(typeId)
         ? prev.filter(t => t !== typeId)
@@ -290,6 +301,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   };
 
   const handleAgeClick = (age: number) => {
+    resetVisibleCards();
     setSelectedAges(prev =>
       prev.includes(age)
         ? prev.filter(selectedAge => selectedAge !== age)
@@ -350,15 +362,40 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     });
   }, [events, searchQuery, selectedTypes, selectedAges, sortOption, priceFrom, priceTo, selectedDate]);
 
+  useEffect(() => {
+    if (pagination.visibleCardCount >= filteredCards.length) return;
+
+    const sentinel = loadMoreRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setPagination(current => ({
+          ...current,
+          visibleCardCount: Math.min(current.visibleCardCount + CARD_PAGE_SIZE, filteredCards.length),
+        }));
+      }
+    }, { rootMargin: '120px 0px' });
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [filteredCards.length, pagination.visibleCardCount]);
+
+  const visibleCards = useMemo(
+    () => filteredCards.slice(0, pagination.visibleCardCount),
+    [filteredCards, pagination.visibleCardCount],
+  );
+
   const cardColumns = useMemo(() => {
     const columns: DisplayCard[][] = Array.from({ length: columnCount }, () => []);
-    filteredCards.forEach((card, index) => {
+    visibleCards.forEach((card, index) => {
       columns[index % columnCount].push(card);
     });
     return columns;
-  }, [filteredCards, columnCount]);
+  }, [visibleCards, columnCount]);
 
   const clearFilters = () => {
+    resetVisibleCards();
     setSelectedTypes([]);
     setSelectedAges([]);
     setPriceFrom('');
@@ -448,7 +485,13 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
           >
             <label className="sort-control">
               <span>Порядок</span>
-              <select value={sortOption} onChange={event => setSortOption(event.target.value as SortOption)}>
+              <select
+                value={sortOption}
+                onChange={event => {
+                  resetVisibleCards();
+                  setSortOption(event.target.value as SortOption);
+                }}
+              >
                 <option value="date-asc">Сначала ближайшие</option>
                 <option value="date-desc">Сначала дальние</option>
                 <option value="age-asc">По возрасту: младше</option>
@@ -522,7 +565,10 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
                   max={priceTo || undefined}
                   step="any"
                   value={priceFrom}
-                  onChange={event => setPriceFrom(event.target.value)}
+                  onChange={event => {
+                    resetVisibleCards();
+                    setPriceFrom(event.target.value);
+                  }}
                   placeholder="от"
                   aria-label="Цена от"
                 />
@@ -532,7 +578,10 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
                   min={priceFrom || '0'}
                   step="any"
                   value={priceTo}
-                  onChange={event => setPriceTo(event.target.value)}
+                  onChange={event => {
+                    resetVisibleCards();
+                    setPriceTo(event.target.value);
+                  }}
                   placeholder="до"
                   aria-label="Цена до"
                 />
@@ -544,7 +593,10 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
                 type="date"
                 lang="ru"
                 value={selectedDate}
-                onChange={event => setSelectedDate(event.target.value)}
+                onChange={event => {
+                  resetVisibleCards();
+                  setSelectedDate(event.target.value);
+                }}
                 aria-label="Фильтр по дате"
               />
             </label>
@@ -582,6 +634,9 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
             </div>
           ))}
         </div>
+      )}
+      {visibleCards.length < filteredCards.length && (
+        <div ref={loadMoreRef} className="card-load-more-sentinel" aria-hidden="true" />
       )}
       {selectedEvent && (
         <EventDetailsModal event={selectedEvent} onClose={closeEventDetails} />

@@ -32,6 +32,12 @@
   gap: var(--gallery-gap);
 }
 
+.card-load-more-sentinel {
+  grid-column: 1 / -1;
+  height: 1px;
+  pointer-events: none;
+}
+
 .gallery-toolbar {
   display: flex;
   align-items: center;
@@ -43,7 +49,7 @@
 
 .sort-dropdown {
   position: relative;
-  z-index: 3;
+  z-index: 30;
 }
 
 .sort-dropdown-toggle {
@@ -92,7 +98,7 @@
   position: absolute;
   top: calc(100% + 0.65rem);
   right: 0;
-  z-index: 20;
+  z-index: 31;
   display: grid;
   width: min(460px, calc(100vw - 2rem));
   max-height: min(78vh, 42rem);
