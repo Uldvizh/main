@@ -108,7 +108,10 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
     const sourceOption = [
       { label: event.source, url: event.source_url },
       { label: event.source2, url: event.source2_url },
-    ].find((option) => typeof option.label === 'string' && option.label.trim());
+    ].map((option) => ({
+      label: typeof option.label === 'string' ? option.label.trim() : '',
+      url: getSafeSourceUrl(option.url),
+    })).find((option) => option.label || option.url);
 
     return {
       id: String(event.id ?? `event-${index}`),
@@ -124,8 +127,8 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       aspectRatio: cardAspectRatios[index % cardAspectRatios.length],
       img: imageUrl || defPic,
       description: description || 'Описание не указано',
-      source: sourceOption?.label?.trim() ?? '',
-      sourceUrl: getSafeSourceUrl(sourceOption?.url),
+      source: sourceOption?.label || (sourceOption?.url ? 'Источник' : ''),
+      sourceUrl: sourceOption?.url ?? '',
     };
   });
 
@@ -162,6 +165,23 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
       />
       <div className="card-overlay" />
       <div className="card-badges-container">
+        {card.source && (
+          card.sourceUrl ? (
+            <a
+              className="card-badge card-source-badge"
+              href={card.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Источник: ${card.source} (откроется в новой вкладке)`}
+              onClick={event => event.stopPropagation()}
+              onKeyDown={event => event.stopPropagation()}
+            >
+              {card.source}
+            </a>
+          ) : (
+            <span className="card-badge card-source-badge">{card.source}</span>
+          )
+        )}
         <div className="badges-leftside">
           {typeCard && (
             <div className="card-badge card-badge-type">
