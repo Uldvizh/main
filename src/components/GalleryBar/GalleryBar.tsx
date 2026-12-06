@@ -134,6 +134,7 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
 
 const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayCard) => void }) => {
   const [imgError, setImgError] = useState(false);
+  const [imageLoading, setImageLoading] = useState(true);
   const typeCard = cardTypeLabels[card.typeKey] || card.typeName;
 
   return (
@@ -154,14 +155,22 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
         }
       }}
     >
-
+      {imageLoading && (
+        <span className="card-image-loading" aria-hidden="true">
+          <span className="card-image-spinner" />
+        </span>
+      )}
       <img
         className="card-image"
         src={imgError ? defPic : card.img}
         alt={card.name}
         loading="lazy"
         decoding="async"
-        onError={() => setImgError(true)}
+        onLoad={() => setImageLoading(false)}
+        onError={() => {
+          setImgError(true);
+          setImageLoading(false);
+        }}
       />
       <div className="card-overlay" />
       <div className="card-badges-container">
@@ -206,15 +215,12 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [autoScrollPaused, setAutoScrollPaused] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('date-asc');
   const [priceFrom, setPriceFrom] = useState('');
   const [priceTo, setPriceTo] = useState('');
   const [selectedDate, setSelectedDate] = useState('');
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [columnCount, setColumnCount] = useState(getColumnCount);
-  const filterListRef = useRef<HTMLDivElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const sortMenuButtonRef = useRef<HTMLButtonElement>(null);
   const openEventDetails = useCallback((card: DisplayCard) => {
@@ -274,20 +280,6 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     document.addEventListener('pointerdown', closeOnOutsideClick);
     return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
   }, [sortMenuOpen]);
-
-  useEffect(() => {
-    const list = filterListRef.current;
-    if (!filtersOpen || autoScrollPaused || !list || list.scrollHeight <= list.clientHeight) return;
-
-    const timer = window.setInterval(() => {
-      const currentList = filterListRef.current;
-      if (!currentList) return;
-      const atEnd = currentList.scrollTop + currentList.clientHeight >= currentList.scrollHeight - 1;
-      currentList.scrollTop = atEnd ? 0 : currentList.scrollTop + 1;
-    }, 60);
-
-    return () => window.clearInterval(timer);
-  }, [filtersOpen, autoScrollPaused, events.length]);
 
   const handleTypeClick = (typeId: string) => {
     setSelectedTypes(prev =>
@@ -366,7 +358,6 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     return columns;
   }, [filteredCards, columnCount]);
 
-  const pauseAutoScroll = () => setAutoScrollPaused(true);
   const clearFilters = () => {
     setSelectedTypes([]);
     setSelectedAges([]);
@@ -375,6 +366,8 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     setSelectedDate('');
   };
   const hasActiveFilters = selectedTypes.length > 0 || selectedAges.length > 0 || priceFrom !== '' || priceTo !== '' || selectedDate !== '';
+  const activeFilterCount = selectedTypes.length + selectedAges.length
+    + Number(priceFrom !== '') + Number(priceTo !== '') + Number(selectedDate !== '');
   const retryLoadEvents = () => {
     setError(null);
     setIsLoading(true);
@@ -421,24 +414,6 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   return (
     <div className="gallery-cards-canvas">
       <div className="gallery-toolbar">
-        <button
-          className={`filters-toggle ${filtersOpen ? 'active' : ''}`}
-          type="button"
-          aria-expanded={filtersOpen}
-          aria-controls="event-category-filters"
-          onClick={() => setFiltersOpen(open => !open)}
-        >
-          <span className="filters-toggle-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M5 12h14m-6-6 6 6-6 6" />
-            </svg>
-          </span>
-          <span>Фильтры</span>
-          {selectedTypes.length + selectedAges.length > 0 && (
-            <span className="filter-count">{selectedTypes.length + selectedAges.length}</span>
-          )}
-        </button>
-
         <div
           ref={sortMenuRef}
           className="sort-dropdown"
@@ -460,6 +435,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
             onClick={() => setSortMenuOpen(open => !open)}
           >
             <span>Сортировка</span>
+            {activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="m7 10 5 5 5-5" />
             </svg>
@@ -481,6 +457,62 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
                 <option value="price-desc">По цене: дороже</option>
               </select>
             </label>
+            <section className="sort-filter-section" aria-labelledby="event-category-heading">
+              <h3 className="sort-filter-heading" id="event-category-heading">Категории</h3>
+              <div className="category-filter-list">
+                {categoryOptions.map((type) => {
+                  const isActive = selectedTypes.includes(type.id);
+                  return (
+                    <button
+                      key={type.id}
+                      className={`category-chip ${isActive ? 'active' : ''}`}
+                      onClick={() => handleTypeClick(type.id)}
+                      type="button"
+                      aria-pressed={isActive}
+                    >
+                      {isActive && <span className="chip-glow" />}
+                      <span className="chip-text">{type.name}</span>
+                      <svg
+                        className="chip-arrow"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                      </svg>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+            {ageOptions.length > 0 && (
+              <section className="sort-filter-section" aria-labelledby="age-filter-heading">
+                <h3 className="sort-filter-heading" id="age-filter-heading">Возраст</h3>
+                <div className="age-filter-options">
+                  {ageOptions.map(age => {
+                    const isActive = selectedAges.includes(age);
+                    return (
+                      <button
+                        key={age}
+                        className={`category-chip age-category-chip ${isActive ? 'active' : ''}`}
+                        onClick={() => handleAgeClick(age)}
+                        type="button"
+                        aria-pressed={isActive}
+                      >
+                        {isActive && <span className="chip-glow" />}
+                        <span className="chip-text">{age}+</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
             <fieldset className="price-range-control">
               <legend className="price-range-legend">Цена, ₽</legend>
               <div className="price-range-inputs">
@@ -522,75 +554,6 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
               </button>
             )}
           </div>
-        </div>
-      </div>
-
-      <div
-        id="event-category-filters"
-        className={`category-filter-panel ${filtersOpen ? 'open' : ''}`}
-        aria-hidden={!filtersOpen}
-      >
-        <div
-          ref={filterListRef}
-          className="category-filter-list"
-          onPointerDown={pauseAutoScroll}
-          onWheel={pauseAutoScroll}
-          onTouchStart={pauseAutoScroll}
-          onFocusCapture={pauseAutoScroll}
-        >
-          {categoryOptions.map((type) => {
-            const isActive = selectedTypes.includes(type.id);
-            return (
-              <button
-                key={type.id}
-                className={`category-chip ${isActive ? 'active' : ''}`}
-                onClick={() => handleTypeClick(type.id)}
-                type="button"
-                aria-pressed={isActive}
-                tabIndex={filtersOpen ? 0 : -1}
-              >
-                {isActive && <span className="chip-glow" />}
-                <span className="chip-text">{type.name}</span>
-                <svg
-                  className="chip-arrow"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 12h14M12 5l7 7-7 7"/>
-                </svg>
-              </button>
-            );
-          })}
-          {ageOptions.length > 0 && (
-            <div className="age-filter-group" role="group" aria-labelledby="age-filter-heading">
-              <span className="age-filter-heading" id="age-filter-heading">Возраст</span>
-              <div className="age-filter-options">
-                {ageOptions.map(age => {
-                  const isActive = selectedAges.includes(age);
-                  return (
-                    <button
-                      key={age}
-                      className={`category-chip age-category-chip ${isActive ? 'active' : ''}`}
-                      onClick={() => handleAgeClick(age)}
-                      type="button"
-                      aria-pressed={isActive}
-                      tabIndex={filtersOpen ? 0 : -1}
-                    >
-                      {isActive && <span className="chip-glow" />}
-                      <span className="chip-text">{age}+</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
