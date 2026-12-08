@@ -31,7 +31,6 @@ interface DisplayCard {
   address: string;
   price: number;
   warning: string;
-  aspectRatio: string;
   img: string;
   description: string;
   source: string;
@@ -41,8 +40,6 @@ interface DisplayCard {
 type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
 
 const CARD_PAGE_SIZE = 10;
-const cardAspectRatios = ['0.9 / 1', '1.08 / 1', '0.94 / 1', '1.12 / 1', '1 / 1'];
-
 const knownTypeLabels: Record<string, string> = {
   стендап: 'стендапы',
   фестиваль: 'фестивали',
@@ -125,7 +122,6 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       address: address || 'Адрес уточняется',
       price: typeof event.price === 'number' && Number.isFinite(event.price) ? event.price : 0,
       warning,
-      aspectRatio: cardAspectRatios[index % cardAspectRatios.length],
       img: imageUrl || defPic,
       description: description || 'Описание не указано',
       source: sourceOption?.label || (sourceOption?.url ? 'Источник' : ''),
@@ -141,7 +137,6 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
   return (
     <div
       className={`card ${imageLoading ? 'image-loading' : ''}`}
-      style={{ aspectRatio: card.aspectRatio }}
       role="button"
       tabIndex={0}
       aria-label={`Подробнее о мероприятии: ${card.name}`}
@@ -156,37 +151,38 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
         }
       }}
     >
+      <div className="card-media">
+        <img
+          className="card-image"
+          src={imgError ? defPic : card.img}
+          alt={card.name}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setImageLoading(false)}
+          onError={() => {
+            setImgError(true);
+            setImageLoading(false);
+          }}
+        />
+        <div className="card-overlay" />
+        <div className="card-badges-container">
+          <div className="badges-leftside">
+            {typeCard && (
+              <div className="card-badge card-badge-type">
+                {typeCard}
+              </div>
+            )}
+            <div className={`card-badge ${card.minAge === 18 ? 'redlabel' : ''}`}>
+              {card.minAge}+
+            </div>
+          </div>
+        </div>
+      </div>
       {imageLoading && (
         <span className="card-image-loading" aria-hidden="true">
           <span className="card-image-spinner" />
         </span>
       )}
-      <img
-        className="card-image"
-        src={imgError ? defPic : card.img}
-        alt={card.name}
-        loading="lazy"
-        decoding="async"
-        onLoad={() => setImageLoading(false)}
-        onError={() => {
-          setImgError(true);
-          setImageLoading(false);
-        }}
-      />
-      <div className="card-overlay" />
-      <div className="card-badges-container">
-        
-        <div className="badges-leftside">
-          {typeCard && (
-            <div className="card-badge card-badge-type">
-              {typeCard}
-            </div>
-          )}
-          <div className={`card-badge ${card.minAge === 18 ? 'redlabel' : ''}`}>
-            {card.minAge}+
-          </div>
-        </div>
-      </div>
       <div className="card-content">
 
         <h3 className="card-title">{card.name}</h3>
