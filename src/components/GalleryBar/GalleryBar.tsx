@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import './GalleryBar.css';
-import defPic from './../../assets/background.png';
+import defPic from './../../assets/logo.png';
 import EventDetailsModal from '../EventDetailsModal/EventDetailsModal';
 
 interface BackendEvent {
