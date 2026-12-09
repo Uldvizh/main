@@ -5,4 +5,5 @@ import { defineConfig } from 'vite'
 export default defineConfig(({ mode }) => ({
   base: mode === 'github-pages' ? '/main/' : mode === 'release' ? './' : '/',
   plugins: [react()],
+  build:{cssTarget:['chrome90', 'safari14']},
 }))
