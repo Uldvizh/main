@@ -113,7 +113,6 @@
     rgba(20, 17, 26, 0.96);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 
 .sort-dropdown-panel[hidden] {
@@ -442,7 +441,6 @@
   overflow: hidden;
   transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   backdrop-filter: blur(0.8cqh);
-  -webkit-backdrop-filter: blur(0.8cqh);
 }
 
 .category-chip:hover {
@@ -573,7 +571,6 @@
   padding-top: 18%;
   background: rgba(8, 7, 12, 0.38);
   backdrop-filter: blur(5cqh) saturate(0.75);
-  -webkit-backdrop-filter: blur(5cqh) saturate(0.75);
   pointer-events: none;
 }
 
@@ -682,7 +679,6 @@
   text-transform: capitalize;
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.22);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .card-content {
@@ -725,7 +721,6 @@
   line-height: 1;
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.25), 0 0 16px rgba(201, 88, 225, 0.12);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .card-meta {
@@ -788,7 +783,6 @@
   .card-badge,
   .card-price-button {
     backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
   }
   .card-skeleton-grid { grid-template-columns: 1fr; }
   .event-card-skeleton { min-height: 220px; }

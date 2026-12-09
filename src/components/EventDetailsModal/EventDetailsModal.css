@@ -7,7 +7,6 @@
   padding: 16px;
   background: rgba(5, 4, 9, 0.78);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   animation: event-modal-backdrop-in 220ms ease both;
 }
 
@@ -67,7 +66,6 @@
   color: #fff;
   cursor: pointer;
   backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   transition: background 180ms ease, transform 180ms ease, border-color 180ms ease;
 }
 
@@ -116,7 +114,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
   color: #fff;
   backdrop-filter: blur(30px) saturate(145%);
-  -webkit-backdrop-filter: blur(30px) saturate(145%);
 }
 
 .event-modal-badges {
@@ -172,7 +169,6 @@
   white-space: nowrap;
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: background 180ms ease, border-color 180ms ease;
 }
 
@@ -359,7 +355,6 @@
     padding: 20px 18px;
     border-radius: 19px;
     backdrop-filter: blur(16px) saturate(145%);
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
   }
 
   .event-modal-badges {

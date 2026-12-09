@@ -84,7 +84,6 @@ body {
   background-color: rgba(255, 255, 255, 0.3) !important;
   border: 1px solid rgba(255, 255, 255, 0.5) !important;
   backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
   margin: 0 0.4cqh !important;
 }
@@ -120,7 +119,6 @@ body {
   background-color: rgba(255, 255, 255, 0.1);
   border-radius: 50%;
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.3);
   background-size: 40%;
   transition: all 0.3s ease;
@@ -151,7 +149,6 @@ body {
     cursor: pointer;
     transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
 }
 
 .event-type-card:hover {
