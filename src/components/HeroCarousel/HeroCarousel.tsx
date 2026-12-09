@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import logo from '../../assets/logo.png';
+// import logo from '../../assets/logo.png';
 import './HeroCarousel.css';
 
 export interface SlideData {
