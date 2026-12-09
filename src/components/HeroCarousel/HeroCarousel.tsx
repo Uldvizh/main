@@ -76,10 +76,7 @@ const HeroCarousel = ({ slides }: HeroCarouselProps) => {
             <div className="hero-carousel-stage" role="region" aria-label="Афиша событий">
                 <div className="mobile-brand">
                     <div className="mobile-brand-content">
-                        <img src={logo} alt="Логотип УлДвиж" />
-                        <p className="mobile-brand-tagline">
-                            Находи события. Двигайся в ритме города.
-                        </p>
+                        {/* <img src={logo} alt="Логотип УлДвиж" /> */}
                     </div>
                 </div>
             </div>
