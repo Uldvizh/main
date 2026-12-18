@@ -18,6 +18,7 @@ interface BackendEvent {
   source_url?: string | null;
   source2?: string | null;
   source2_url?: string | null;
+  broadcaster_url?: string | null;
 }
 
 interface DisplayCard {
@@ -35,6 +36,7 @@ interface DisplayCard {
   description: string;
   source: string;
   sourceUrl: string;
+  broadcasterUrl: string;
 }
 
 type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
@@ -72,6 +74,34 @@ const getDateInputValue = (timestamp: number) => {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
+};
+
+type QuickDate = 'today' | 'tomorrow' | 'next-week';
+
+const quickDateOptions: { id: QuickDate; label: string }[] = [
+  { id: 'today', label: 'Сегодня' },
+  { id: 'tomorrow', label: 'Завтра' },
+  { id: 'next-week', label: 'На следующей неделе' },
+];
+
+const quickDateEmptyLabels: Record<QuickDate, string> = {
+  today: 'сегодня',
+  tomorrow: 'завтра',
+  'next-week': 'на следующей неделе',
+};
+
+// Диапазон [from, to) в миллисекундах по местному времени. Неделя — с понедельника по воскресенье.
+const getQuickDateRange = (id: QuickDate): [number, number] => {
+  const now = new Date();
+  const dayStart = (offsetDays: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays).getTime();
+
+  if (id === 'today') return [dayStart(0), dayStart(1)];
+  if (id === 'tomorrow') return [dayStart(1), dayStart(2)];
+
+  const daysSinceMonday = (now.getDay() + 6) % 7;
+  const nextMonday = 7 - daysSinceMonday;
+  return [dayStart(nextMonday), dayStart(nextMonday + 7)];
 };
 
 const getSafeSourceUrl = (value: string | null | undefined) => {
@@ -126,6 +156,7 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       description: description || 'Описание не указано',
       source: sourceOption?.label || (sourceOption?.url ? 'Источник' : ''),
       sourceUrl: sourceOption?.url ?? '',
+      broadcasterUrl: getSafeSourceUrl(event.broadcaster_url),
     };
   });
 
@@ -216,6 +247,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [priceFrom, setPriceFrom] = useState('');
   const [priceTo, setPriceTo] = useState('');
   const [selectedDate, setSelectedDate] = useState('');
+  const [selectedQuickDates, setSelectedQuickDates] = useState<QuickDate[]>([]);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [columnCount, setColumnCount] = useState(getColumnCount);
   const [pagination, setPagination] = useState({ searchQuery, visibleCardCount: CARD_PAGE_SIZE });
@@ -296,6 +328,15 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     );
   };
 
+  const handleQuickDateClick = (id: QuickDate) => {
+    resetVisibleCards();
+    setSelectedQuickDates(prev =>
+      prev.includes(id)
+        ? prev.filter(item => item !== id)
+        : [...prev, id]
+    );
+  };
+
   const handleAgeClick = (age: number) => {
     resetVisibleCards();
     setSelectedAges(prev =>
@@ -325,6 +366,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     const query = searchQuery.trim().toLocaleLowerCase('ru-RU');
     const minimumPrice = priceFrom === '' ? null : Number(priceFrom);
     const maximumPrice = priceTo === '' ? null : Number(priceTo);
+    const quickDateRanges = selectedQuickDates.map(getQuickDateRange);
     const matchingEvents = events.filter(card => {
       const matchesCategory = selectedTypes.length === 0 || selectedTypes.includes(card.typeKey);
       const matchesAge = selectedAges.length === 0 || selectedAges.includes(card.minAge);
@@ -337,8 +379,12 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
           && (maximumPrice === null || card.price <= maximumPrice));
       const matchesDate = !selectedDate
         || (Number.isFinite(card.startDate) && getDateInputValue(card.startDate) === selectedDate);
+      const matchesQuickDate = quickDateRanges.length === 0
+        || (Number.isFinite(card.startDate)
+          && quickDateRanges.some(([from, to]) => card.startDate >= from && card.startDate < to));
       return matchesCategory
         && matchesAge
+        && matchesQuickDate
         && (!query || searchableText.includes(query))
         && matchesPrice
         && matchesDate;
@@ -356,7 +402,7 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       if (aValue === bValue) return 0;
       return (aValue < bValue ? -1 : 1) * direction;
     });
-  }, [events, searchQuery, selectedTypes, selectedAges, sortOption, priceFrom, priceTo, selectedDate]);
+  }, [events, searchQuery, selectedTypes, selectedAges, sortOption, priceFrom, priceTo, selectedDate, selectedQuickDates]);
 
   useEffect(() => {
     if (pagination.visibleCardCount >= filteredCards.length) return;
@@ -398,6 +444,10 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     setPriceTo('');
     setSelectedDate('');
   };
+  const hasQuickDates = selectedQuickDates.length > 0;
+  const quickDatesLabel = selectedQuickDates
+    .map(id => quickDateEmptyLabels[id])
+    .join(', ');
   const hasActiveFilters = selectedTypes.length > 0 || selectedAges.length > 0 || priceFrom !== '' || priceTo !== '' || selectedDate !== '';
   const activeFilterCount = selectedTypes.length + selectedAges.length
     + Number(priceFrom !== '') + Number(priceTo !== '') + Number(selectedDate !== '');
@@ -447,6 +497,23 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   return (
     <div className="gallery-cards-canvas">
       <div className="gallery-toolbar">
+        <div className="quick-date-filters" role="group" aria-label="Быстрый выбор даты">
+          {quickDateOptions.map(option => {
+            const isActive = selectedQuickDates.includes(option.id);
+            return (
+              <button
+                key={option.id}
+                className={`category-chip quick-date-chip ${isActive ? 'active' : ''}`}
+                onClick={() => handleQuickDateClick(option.id)}
+                type="button"
+                aria-pressed={isActive}
+              >
+                {isActive && <span className="chip-glow" />}
+                <span className="chip-text">{option.label}</span>
+              </button>
+            );
+          })}
+        </div>
         <div
           ref={sortMenuRef}
           className="sort-dropdown"
@@ -608,7 +675,9 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       {filteredCards.length === 0 ? (
         <div className="no-events-message">
           <p>
-            {searchQuery.trim()
+            {hasQuickDates
+              ? `Мероприятия отсутствуют (${quickDatesLabel})`
+              : searchQuery.trim()
               ? hasActiveFilters
                 ? `По запросу «${searchQuery.trim()}» не найдено мероприятий с выбранными фильтрами`
                 : `По запросу «${searchQuery.trim()}» ничего не найдено`

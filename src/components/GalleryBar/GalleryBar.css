@@ -41,10 +41,22 @@
 .gallery-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 1rem;
   padding: 1.6cqh 0;
   margin-bottom: 0.8cqh;
+}
+
+.quick-date-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8cqh;
+  min-width: 0;
+}
+
+.quick-date-chip {
+  white-space: nowrap;
 }
 
 .sort-dropdown {
@@ -785,6 +797,51 @@
   }
   .card-skeleton-grid { grid-template-columns: 1fr; }
   .event-card-skeleton { min-height: 220px; }
+}
+
+@media (max-width: 640px) {
+  /* Одна строка: быстрые даты слева (прокручиваются), «Фильтры» справа */
+  .gallery-toolbar {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    padding: 0.9rem 0 0.7rem;
+    margin-bottom: 0;
+  }
+
+  .quick-date-filters {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding-right: 1rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 1rem), transparent);
+  }
+
+  .quick-date-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quick-date-chip {
+    flex: 0 0 auto;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.8rem;
+    font-size: 0.82rem;
+  }
+
+  .sort-dropdown {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+
+  .sort-dropdown-toggle {
+    min-height: 2.4rem;
+    gap: 0.4rem;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.85rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -14,6 +14,7 @@ interface EventDetails {
   description: string;
   source: string;
   sourceUrl: string;
+  broadcasterUrl: string;
 }
 
 interface EventDetailsModalProps {
@@ -145,7 +146,21 @@ const EventDetailsModal = ({ event, onClose }: EventDetailsModalProps) => {
                 )
               )}
             </div>
-            <h2 id="event-modal-title">{event.name}</h2>
+            <h2 id="event-modal-title">
+              {event.broadcasterUrl ? (
+                <a
+                  className="event-modal-title-link"
+                  href={event.broadcasterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${event.name} (откроется в новой вкладке)`}
+                >
+                  {event.name}
+                </a>
+              ) : (
+                event.name
+              )}
+            </h2>
             {event.warning && (
               <div className="event-modal-warning" role="note">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

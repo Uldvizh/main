@@ -206,6 +206,26 @@
   text-shadow: 0 3px 24px rgba(0, 0, 0, 0.3);
 }
 
+.event-modal-title-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+  transition: text-decoration-color 0.2s ease, opacity 0.2s ease;
+}
+
+.event-modal-title-link:hover {
+  text-decoration-color: #e6c6ff;
+  opacity: 0.88;
+}
+
+.event-modal-title-link:focus-visible {
+  outline: 2px solid #e6c6ff;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .event-modal-warning {
   display: flex;
   align-items: flex-start;
