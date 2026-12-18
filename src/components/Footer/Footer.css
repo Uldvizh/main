@@ -39,6 +39,27 @@
   line-height: 1.55;
 }
 
+.site-footer-contact {
+  width: min(100%, 90rem);
+  margin: 1.75rem auto 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.site-footer-contact a {
+  color: #d9bcff;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  overflow-wrap: anywhere;
+}
+
+.site-footer-contact a:hover,
+.site-footer-contact a:focus-visible {
+  color: #fff;
+}
+
 @media (max-width: 720px) {
   .site-footer-inner {
     flex-direction: column;

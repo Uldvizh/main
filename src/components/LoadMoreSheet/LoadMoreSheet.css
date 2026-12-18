@@ -1,0 +1,68 @@
+.load-more-sheet {
+  display: flex;
+  min-height: 50vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 2rem 1.25rem 3rem;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(112, 55, 157, 0.16), transparent 65%),
+    #050407;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+}
+
+.load-more-arrow {
+  width: 2.6rem;
+  height: 2.6rem;
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: load-more-bounce 1.8s ease-in-out infinite;
+  transition: stroke 0.3s ease;
+}
+
+.load-more-caption {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.load-more-button {
+  padding: 0.45rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.load-more-button:hover,
+.load-more-button:focus-visible {
+  border-color: rgba(190, 130, 255, 0.6);
+  color: #fff;
+}
+
+.load-more-sheet.is-pulling .load-more-arrow {
+  stroke: #b580ff;
+  animation-duration: 0.8s;
+}
+
+.load-more-sheet.is-pulling .load-more-caption {
+  color: #d9bcff;
+}
+
+@keyframes load-more-bounce {
+  0%, 100% { transform: translateY(-4px); opacity: 0.6; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-more-arrow {
+    animation: none;
+  }
+}

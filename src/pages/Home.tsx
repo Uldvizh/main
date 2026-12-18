@@ -9,6 +9,7 @@ import slide3 from './../assets/slide3.webp';
 
 const Home = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [loadMoreContainer, setLoadMoreContainer] = useState<HTMLDivElement | null>(null);
   const handleSearchChange = (query: string) => {
     if (!searchQuery.trim() && query.trim()) {
       const gallery = document.getElementById("main2");
@@ -60,9 +61,10 @@ const Home = () => {
       </main>
 
       <main className="main" id="main2">
-        <GalleryBar searchQuery={searchQuery} />
+        <GalleryBar searchQuery={searchQuery} loadMoreContainer={loadMoreContainer} />
       </main>
       <Footer />
+      <div ref={setLoadMoreContainer} />
     </div>
   );
 };

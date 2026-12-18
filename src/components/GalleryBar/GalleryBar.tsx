@@ -1,7 +1,9 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import './GalleryBar.css';
 import defPic from './../../assets/logo.png';
 import EventDetailsModal from '../EventDetailsModal/EventDetailsModal';
+import LoadMoreSheet from '../LoadMoreSheet/LoadMoreSheet';
 
 interface BackendEvent {
   id?: number | string | null;
@@ -19,6 +21,7 @@ interface BackendEvent {
   source2?: string | null;
   source2_url?: string | null;
   broadcaster_url?: string | null;
+  mood?: string | string[] | null;
 }
 
 interface DisplayCard {
@@ -37,6 +40,7 @@ interface DisplayCard {
   source: string;
   sourceUrl: string;
   broadcasterUrl: string;
+  moods: string[];
 }
 
 type SortOption = 'date-asc' | 'date-desc' | 'age-asc' | 'age-desc' | 'price-asc' | 'price-desc';
@@ -74,6 +78,45 @@ const getDateInputValue = (timestamp: number) => {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
+};
+
+type MoodId = 'fun' | 'calm' | 'energy' | 'date' | 'kids' | 'learn';
+
+const moodOptions: { id: MoodId; label: string }[] = [
+  { id: 'fun', label: 'Весело' },
+  { id: 'calm', label: 'Спокойно' },
+  { id: 'energy', label: 'Энергично' },
+  { id: 'date', label: 'Для двоих' },
+  { id: 'kids', label: 'С детьми' },
+  { id: 'learn', label: 'Узнать новое' },
+];
+
+// Настроение определяется по типу, названию и описанию. Если в базе есть поле mood — берём его.
+const moodRules: { id: MoodId; pattern: RegExp; includeDescription?: boolean }[] = [
+  { id: 'fun', pattern: /стендап|стенд-ап|юмор|комеди|квн|вечерин|шоу|импров|квиз|капустник/ },
+  { id: 'calm', pattern: /лекци|выставк|экскурс|музе|мастер-класс|поэз|литератур|камерн|органн|джаз|галере|кино|арт-/ },
+  { id: 'energy', pattern: /концерт|фестивал|вечерин|танц|рок|рэп|клуб|дискотек|забег|турнир|спорт/ },
+  { id: 'date', pattern: /романт|свидан|джаз|камерн|балет|опер[аы]|спектакл|кино|дегуст|ужин/ },
+  { id: 'kids', pattern: /детск|детям|для детей|малыш|семейн|сказк|кукол|утренник|мульт|динозавр|зоопарк|цирк/, includeDescription: true },
+  { id: 'learn', pattern: /лекци|мастер-класс|воркшоп|семинар|форум|экскурс|выставк|музе|лекторий|курс/ },
+];
+
+const moodAliases = new Map<string, MoodId>(
+  moodOptions.flatMap(({ id, label }) => [[id, id], [label.toLocaleLowerCase('ru-RU'), id]] as [string, MoodId][]),
+);
+
+const getEventMoods = (event: BackendEvent, title: string, type: string, description: string): string[] => {
+  const raw = Array.isArray(event.mood) ? event.mood : typeof event.mood === 'string' ? event.mood.split(/[,;]/) : [];
+  const fromDatabase = raw
+    .map(value => moodAliases.get(String(value).trim().toLocaleLowerCase('ru-RU')))
+    .filter((id): id is MoodId => Boolean(id));
+  if (fromDatabase.length > 0) return [...new Set(fromDatabase)];
+
+  const base = `${type} ${title}`.toLocaleLowerCase('ru-RU');
+  const full = `${base} ${description}`.toLocaleLowerCase('ru-RU');
+  return moodRules
+    .filter(rule => rule.pattern.test(rule.includeDescription ? full : base))
+    .map(rule => rule.id);
 };
 
 type QuickDate = 'today' | 'tomorrow' | 'next-week';
@@ -157,6 +200,7 @@ const mapBackendEvents = (data: unknown[]): DisplayCard[] =>
       source: sourceOption?.label || (sourceOption?.url ? 'Источник' : ''),
       sourceUrl: sourceOption?.url ?? '',
       broadcasterUrl: getSafeSourceUrl(event.broadcaster_url),
+      moods: getEventMoods(event, title, eventType, description),
     };
   });
 
@@ -168,6 +212,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
   return (
     <div
       className={`card ${imageLoading ? 'image-loading' : ''}`}
+      data-card-id={card.id}
       role="button"
       tabIndex={0}
       aria-label={`Подробнее о мероприятии: ${card.name}`}
@@ -235,7 +280,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
   );
 };
 
-const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
+const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: string; loadMoreContainer?: HTMLElement | null }) => {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedAges, setSelectedAges] = useState<number[]>([]);
   const [events, setEvents] = useState<DisplayCard[]>([]);
@@ -248,12 +293,13 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
   const [priceTo, setPriceTo] = useState('');
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedQuickDates, setSelectedQuickDates] = useState<QuickDate[]>([]);
+  const [selectedMoods, setSelectedMoods] = useState<MoodId[]>([]);
+  const [scrollTargetId, setScrollTargetId] = useState<string | null>(null);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [columnCount, setColumnCount] = useState(getColumnCount);
   const [pagination, setPagination] = useState({ searchQuery, visibleCardCount: CARD_PAGE_SIZE });
   const sortMenuRef = useRef<HTMLDivElement>(null);
   const sortMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
   if (pagination.searchQuery !== searchQuery) {
     setPagination({ searchQuery, visibleCardCount: CARD_PAGE_SIZE });
   }
@@ -328,6 +374,15 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     );
   };
 
+  const handleMoodClick = (id: MoodId) => {
+    resetVisibleCards();
+    setSelectedMoods(prev =>
+      prev.includes(id)
+        ? prev.filter(item => item !== id)
+        : [...prev, id]
+    );
+  };
+
   const handleQuickDateClick = (id: QuickDate) => {
     resetVisibleCards();
     setSelectedQuickDates(prev =>
@@ -357,6 +412,11 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     }));
   }, [events]);
 
+  const availableMoods = useMemo(
+    () => moodOptions.filter(({ id }) => events.some(card => card.moods.includes(id))),
+    [events],
+  );
+
   const ageOptions = useMemo(
     () => [...new Set(events.map(({ minAge }) => minAge))].sort((a, b) => a - b),
     [events],
@@ -379,11 +439,14 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
           && (maximumPrice === null || card.price <= maximumPrice));
       const matchesDate = !selectedDate
         || (Number.isFinite(card.startDate) && getDateInputValue(card.startDate) === selectedDate);
+      const matchesMood = selectedMoods.length === 0
+        || selectedMoods.some(mood => card.moods.includes(mood));
       const matchesQuickDate = quickDateRanges.length === 0
         || (Number.isFinite(card.startDate)
           && quickDateRanges.some(([from, to]) => card.startDate >= from && card.startDate < to));
       return matchesCategory
         && matchesAge
+        && matchesMood
         && matchesQuickDate
         && (!query || searchableText.includes(query))
         && matchesPrice
@@ -402,26 +465,29 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
       if (aValue === bValue) return 0;
       return (aValue < bValue ? -1 : 1) * direction;
     });
-  }, [events, searchQuery, selectedTypes, selectedAges, sortOption, priceFrom, priceTo, selectedDate, selectedQuickDates]);
+  }, [events, searchQuery, selectedTypes, selectedAges, sortOption, priceFrom, priceTo, selectedDate, selectedQuickDates, selectedMoods]);
 
+  const hasMoreCards = pagination.visibleCardCount < filteredCards.length;
+
+  const loadMoreCards = () => {
+    const firstNewCard = filteredCards[pagination.visibleCardCount];
+    if (firstNewCard) setScrollTargetId(firstNewCard.id);
+    setPagination(current => ({
+      ...current,
+      visibleCardCount: Math.min(current.visibleCardCount + CARD_PAGE_SIZE, filteredCards.length),
+    }));
+  };
+
+  // После подгрузки плавно показываем первую новую карточку, иначе экран остаётся на футере
   useEffect(() => {
-    if (pagination.visibleCardCount >= filteredCards.length) return;
-
-    const sentinel = loadMoreRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setPagination(current => ({
-          ...current,
-          visibleCardCount: Math.min(current.visibleCardCount + CARD_PAGE_SIZE, filteredCards.length),
-        }));
-      }
-    }, { rootMargin: '120px 0px' });
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [filteredCards.length, pagination.visibleCardCount]);
+    if (!scrollTargetId) return;
+    const target = document.querySelector(`[data-card-id="${CSS.escape(scrollTargetId)}"]`);
+    if (target) {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+    setScrollTargetId(null);
+  }, [scrollTargetId, pagination.visibleCardCount]);
 
   const visibleCards = useMemo(
     () => filteredCards.slice(0, pagination.visibleCardCount),
@@ -443,19 +509,24 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
     setPriceFrom('');
     setPriceTo('');
     setSelectedDate('');
+    setSelectedMoods([]);
   };
   const hasQuickDates = selectedQuickDates.length > 0;
   const quickDatesLabel = selectedQuickDates
     .map(id => quickDateEmptyLabels[id])
     .join(', ');
-  const hasActiveFilters = selectedTypes.length > 0 || selectedAges.length > 0 || priceFrom !== '' || priceTo !== '' || selectedDate !== '';
+  const hasActiveFilters = selectedTypes.length > 0 || selectedAges.length > 0 || priceFrom !== '' || priceTo !== '' || selectedDate !== '' || selectedMoods.length > 0;
   const activeFilterCount = selectedTypes.length + selectedAges.length
-    + Number(priceFrom !== '') + Number(priceTo !== '') + Number(selectedDate !== '');
+    + Number(priceFrom !== '') + Number(priceTo !== '') + Number(selectedDate !== '') + selectedMoods.length;
   const retryLoadEvents = () => {
     setError(null);
     setIsLoading(true);
     setReloadKey(key => key + 1);
   };
+
+  const loadMoreSheet: ReactNode = hasMoreCards ? (
+    <LoadMoreSheet key={pagination.visibleCardCount} onLoadMore={loadMoreCards} />
+  ) : null;
 
   if (isLoading) {
     return (
@@ -563,6 +634,28 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
                 <option value="price-desc">По цене: дороже</option>
               </select>
             </label>
+            {availableMoods.length > 0 && (
+              <section className="sort-filter-section" aria-labelledby="event-mood-heading">
+                <h3 className="sort-filter-heading" id="event-mood-heading">Настроение</h3>
+                <div className="category-filter-list">
+                  {availableMoods.map(mood => {
+                    const isActive = selectedMoods.includes(mood.id);
+                    return (
+                      <button
+                        key={mood.id}
+                        className={`category-chip ${isActive ? 'active' : ''}`}
+                        onClick={() => handleMoodClick(mood.id)}
+                        type="button"
+                        aria-pressed={isActive}
+                      >
+                        {isActive && <span className="chip-glow" />}
+                        <span className="chip-text">{mood.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
             <section className="sort-filter-section" aria-labelledby="event-category-heading">
               <h3 className="sort-filter-heading" id="event-category-heading">Категории</h3>
               <div className="category-filter-list">
@@ -700,12 +793,10 @@ const GalleryBar = ({ searchQuery }: { searchQuery: string }) => {
           ))}
         </div>
       )}
-      {visibleCards.length < filteredCards.length && (
-        <div ref={loadMoreRef} className="card-load-more-sentinel" aria-hidden="true" />
-      )}
       {selectedEvent && (
         <EventDetailsModal event={selectedEvent} onClose={closeEventDetails} />
       )}
+      {loadMoreContainer ? createPortal(loadMoreSheet, loadMoreContainer) : loadMoreSheet}
     </div>
   );
 };

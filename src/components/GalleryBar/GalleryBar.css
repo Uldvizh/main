@@ -859,3 +859,6 @@
     --card-outline-angle: 0deg;
   }
 }
+.card {
+  scroll-margin-top: 1rem;
+}
