@@ -4,6 +4,7 @@ import './GalleryBar.css';
 import defPic from './../../assets/logo.png';
 import EventDetailsModal from '../EventDetailsModal/EventDetailsModal';
 import LoadMoreSheet from '../LoadMoreSheet/LoadMoreSheet';
+import ChooseHelper from '../ChooseHelper/ChooseHelper';
 import {
   cardTypeLabels,
   fetchApprovedEvents,
@@ -142,6 +143,7 @@ const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: st
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedQuickDates, setSelectedQuickDates] = useState<QuickDate[]>([]);
   const [selectedMoods, setSelectedMoods] = useState<MoodId[]>([]);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [scrollTargetId, setScrollTargetId] = useState<string | null>(null);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [columnCount, setColumnCount] = useState(getColumnCount);
@@ -461,6 +463,19 @@ const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: st
             aria-labelledby="event-sort-toggle"
             hidden={!sortMenuOpen}
           >
+            <button
+              className="help-choose-button"
+              type="button"
+              onClick={() => {
+                setSortMenuOpen(false);
+                setHelpOpen(true);
+              }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5L10 13l-5.5-2L10 9l2-5.5Z" />
+              </svg>
+              <span>Помочь с выбором</span>
+            </button>
             <label className="sort-control">
               <span>Порядок</span>
               <select
@@ -636,6 +651,9 @@ const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: st
             </div>
           ))}
         </div>
+      )}
+      {helpOpen && (
+        <ChooseHelper events={events} onClose={() => setHelpOpen(false)} onOpenEvent={openEventDetails} />
       )}
       {selectedEvent && (
         <EventDetailsModal event={selectedEvent} onClose={closeEventDetails} />
