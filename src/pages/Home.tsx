@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Header from "./../components/Header/Header";
 import GalleryBar from "../components/GalleryBar/GalleryBar";
 import HeroCarousel, { type SlideData } from "../components/HeroCarousel/HeroCarousel";
 import Footer from "../components/Footer/Footer";
+import PlanPage from "../components/PlanPage/PlanPage";
 import slide1 from './../assets/slide1.webp';
 import slide2 from './../assets/slide2.webp';
 import slide3 from './../assets/slide3.webp';
@@ -10,6 +12,21 @@ import slide3 from './../assets/slide3.webp';
 const Home = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [loadMoreContainer, setLoadMoreContainer] = useState<HTMLDivElement | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const openedInApp = useRef(false);
+  const planParam = searchParams.get("plan");
+  const isPlanOpen = planParam !== null;
+
+  const openPlan = () => {
+    openedInApp.current = true;
+    setSearchParams({ plan: "" });
+  };
+  const closePlan = () => {
+    // если планировщик открыт из сайта, «Назад» возвращает на главную; если по ссылке друга, просто убираем параметр
+    if (openedInApp.current && window.history.state?.idx > 0) navigate(-1);
+    else setSearchParams({}, { replace: true });
+  };
   const handleSearchChange = (query: string) => {
     if (!searchQuery.trim() && query.trim()) {
       const gallery = document.getElementById("main2");
@@ -54,7 +71,7 @@ const Home = () => {
       </svg>
 
       <main className="main" id="main1">
-        <Header searchQuery={searchQuery} onSearchChange={handleSearchChange} />
+        <Header searchQuery={searchQuery} onSearchChange={handleSearchChange} onInviteClick={openPlan} />
         <div className="background-canvas">
           <HeroCarousel slides={heroSlides} />
         </div>
@@ -65,6 +82,13 @@ const Home = () => {
       </main>
       <Footer />
       <div ref={setLoadMoreContainer} />
+      {isPlanOpen && (
+        <PlanPage
+          rawPlan={planParam ?? ""}
+          onPlanChange={(encodedPlan) => setSearchParams({ plan: encodedPlan }, { replace: true })}
+          onClose={closePlan}
+        />
+      )}
     </div>
   );
 };

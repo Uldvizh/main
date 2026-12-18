@@ -4,9 +4,10 @@ import './Header.css';
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  onInviteClick?: () => void;
 }
 
-const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
+const Header = ({ searchQuery, onSearchChange, onInviteClick }: HeaderProps) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +92,20 @@ const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
               <path d="m15.4 15.4 4.1 4.1" />
             </svg>
           </button>
+          {onInviteClick && (
+            <button
+              className="header-search-toggle header-invite-toggle"
+              type="button"
+              aria-label="Позвать друга: выбрать мероприятия вместе"
+              title="Позвать друга"
+              onClick={onInviteClick}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="9.5" cy="8.5" r="3.3" />
+                <path d="M3.5 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M18 8v6M15 11h6" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
     </header>
