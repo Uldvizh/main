@@ -1,0 +1,55 @@
+.load-more-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 0 1.4rem;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.load-more-bar.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.load-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.6rem;
+  border: 1px solid rgba(190, 130, 255, 0.55);
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.45), rgba(114, 68, 166, 0.35));
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.load-more-button:hover,
+.load-more-button:focus-visible {
+  border-color: rgba(220, 190, 255, 0.9);
+}
+
+.load-more-button:active {
+  transform: scale(0.97);
+}
+
+.load-more-button svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-more-bar {
+    transition: none;
+  }
+}

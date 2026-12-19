@@ -59,6 +59,42 @@
   white-space: nowrap;
 }
 
+.invite-friend-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(190, 130, 255, 0.5);
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.38), rgba(114, 68, 166, 0.3));
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.invite-friend-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.invite-friend-button:hover,
+.invite-friend-button:focus-visible {
+  border-color: rgba(220, 190, 255, 0.9);
+}
+
+.invite-friend-button:active {
+  transform: scale(0.97);
+}
+
 .sort-dropdown {
   position: relative;
   z-index: 30;
@@ -828,6 +864,11 @@
     flex: 0 0 auto;
     padding: 0.5rem 0.75rem;
     border-radius: 0.8rem;
+    font-size: 0.82rem;
+  }
+
+  .invite-friend-button {
+    padding: 0.5rem 0.75rem;
     font-size: 0.82rem;
   }
 

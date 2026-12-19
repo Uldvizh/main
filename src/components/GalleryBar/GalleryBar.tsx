@@ -1,9 +1,8 @@
-import { useState, useEffect, useMemo, useRef, useCallback, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import './GalleryBar.css';
 import defPic from './../../assets/logo.png';
 import EventDetailsModal from '../EventDetailsModal/EventDetailsModal';
-import LoadMoreSheet from '../LoadMoreSheet/LoadMoreSheet';
+import LoadMoreBar from '../LoadMoreBar/LoadMoreBar';
 import ChooseHelper from '../ChooseHelper/ChooseHelper';
 import {
   cardTypeLabels,
@@ -129,7 +128,7 @@ const Card = ({ card, onSelect }: { card: DisplayCard; onSelect: (card: DisplayC
   );
 };
 
-const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: string; loadMoreContainer?: HTMLElement | null }) => {
+const GalleryBar = ({ searchQuery, onInviteClick }: { searchQuery: string; onInviteClick?: () => void }) => {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedAges, setSelectedAges] = useState<number[]>([]);
   const [events, setEvents] = useState<DisplayCard[]>([]);
@@ -370,10 +369,6 @@ const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: st
     setReloadKey(key => key + 1);
   };
 
-  const loadMoreSheet: ReactNode = hasMoreCards ? (
-    <LoadMoreSheet key={pagination.visibleCardCount} onLoadMore={loadMoreCards} />
-  ) : null;
-
   if (isLoading) {
     return (
       <div className="gallery-cards-canvas">
@@ -415,6 +410,15 @@ const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: st
     <div className="gallery-cards-canvas">
       <div className="gallery-toolbar">
         <div className="quick-date-filters" role="group" aria-label="Быстрый выбор даты">
+          {onInviteClick && (
+            <button className="invite-friend-button" type="button" onClick={onInviteClick}>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="9.5" cy="8.5" r="3.3" />
+                <path d="M3.5 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M18 8v6M15 11h6" />
+              </svg>
+              <span>Позвать друга</span>
+            </button>
+          )}
           {quickDateOptions.map(option => {
             const isActive = selectedQuickDates.includes(option.id);
             return (
@@ -430,6 +434,7 @@ const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: st
               </button>
             );
           })}
+          
         </div>
         <div
           ref={sortMenuRef}
@@ -652,13 +657,15 @@ const GalleryBar = ({ searchQuery, loadMoreContainer = null }: { searchQuery: st
           ))}
         </div>
       )}
+      {hasMoreCards && (
+        <LoadMoreBar onLoadMore={loadMoreCards} />
+      )}
       {helpOpen && (
         <ChooseHelper events={events} onClose={() => setHelpOpen(false)} onOpenEvent={openEventDetails} />
       )}
       {selectedEvent && (
         <EventDetailsModal event={selectedEvent} onClose={closeEventDetails} />
       )}
-      {loadMoreContainer ? createPortal(loadMoreSheet, loadMoreContainer) : loadMoreSheet}
     </div>
   );
 };

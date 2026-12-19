@@ -145,7 +145,7 @@ const EventDetailsModal = ({ event, onClose }: EventDetailsModalProps) => {
                   <span className="event-modal-source">{event.source}</span>
                 )
               )}
-            </div>
+            </div>z7
             <h2 id="event-modal-title">
               {event.broadcasterUrl ? (
                 <a

@@ -33,7 +33,7 @@ const Header = ({ searchQuery, onSearchChange, onInviteClick }: HeaderProps) => 
   };
 
   return (
-    <header className={`header ${isScrolled ? 'header-collapsed' : 'header-expanded'}`}>
+    <header className={`header ${isScrolled ? 'header-collapsed' : 'header-expanded'} ${searchOpen ? 'header-search-open' : ''}`}>
       <div className="header-container">
         <div className="header-left">
           <div className="logo-wrapper">
@@ -59,7 +59,7 @@ const Header = ({ searchQuery, onSearchChange, onInviteClick }: HeaderProps) => 
                   if (event.key === 'Escape') closeSearch();
                 }}
                 aria-label="Поиск по мероприятиям"
-                placeholder="Найти мероприятие..."
+                placeholder="Найти мероприятие"
               />
               {searchQuery && (
                 <button

@@ -11,7 +11,6 @@ import slide3 from './../assets/slide3.webp';
 
 const Home = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [loadMoreContainer, setLoadMoreContainer] = useState<HTMLDivElement | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const openedInApp = useRef(false);
@@ -78,10 +77,9 @@ const Home = () => {
       </main>
 
       <main className="main" id="main2">
-        <GalleryBar searchQuery={searchQuery} loadMoreContainer={loadMoreContainer} />
+        <GalleryBar searchQuery={searchQuery} onInviteClick={openPlan} />
       </main>
       <Footer />
-      <div ref={setLoadMoreContainer} />
       {isPlanOpen && (
         <PlanPage
           rawPlan={planParam ?? ""}
